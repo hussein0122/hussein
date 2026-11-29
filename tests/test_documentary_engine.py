@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
 import documentary_engine as engine
-from cairo_slot_gate import evaluate_slot
+from cairo_slot_gate import evaluate_slot, is_missed_active_schedule
 
 
 class DocumentaryQueueTests(unittest.TestCase):
@@ -208,6 +208,12 @@ class CairoSlotGateTests(unittest.TestCase):
         )
         self.assertFalse(allowed)
         self.assertIn("expired:16:05", reason)
+
+    def test_missed_active_schedule_is_reported_as_workflow_failure(self):
+        self.assertTrue(is_missed_active_schedule("schedule", "expired:16:05:late-by=456.4m"))
+        self.assertTrue(is_missed_active_schedule("schedule", "too-early:10:05:early-by=6.0m"))
+        self.assertFalse(is_missed_active_schedule("schedule", "inactive-season-or-unknown-cron"))
+        self.assertFalse(is_missed_active_schedule("workflow_dispatch", "expired:16:05:late-by=456.4m"))
 
     def test_previous_day_late_run_is_skipped(self):
         allowed, reason = evaluate_slot(
