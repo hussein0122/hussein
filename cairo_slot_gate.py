@@ -2,6 +2,8 @@
 
 GitHub may delay scheduled workflows for hours. Never publish a stale slot:
 allow a small early-start tolerance and a bounded 30-minute late window.
+Expired active-season events fail the gate job after setting should_run=false,
+so a missed publication cannot look like a successful green workflow.
 """
 from __future__ import annotations
 
@@ -61,6 +63,11 @@ def evaluate_slot(
     return True, slot
 
 
+def is_missed_active_schedule(event_name: str, reason: str) -> bool:
+    """Identify active-season cron events that missed their bounded Cairo window."""
+    return event_name == "schedule" and reason.startswith(("expired:", "too-early:"))
+
+
 def main() -> None:
     now = datetime.now(ZoneInfo("Africa/Cairo"))
     event_name = os.environ.get("GITHUB_EVENT_NAME", "")
@@ -75,6 +82,13 @@ def main() -> None:
     )
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write(f"should_run={'true' if should_run else 'false'}\n")
+
+    if is_missed_active_schedule(event_name, slot):
+        print(
+            f"::error::Missed active Cairo publishing slot; "
+            f"refusing stale publication: {slot}"
+        )
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
