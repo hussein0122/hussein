@@ -14,6 +14,12 @@ If an active-season cron arrives outside that bounded window, the gate writes
 failed instead of showing a green workflow whose documentary job was skipped.
 It still refuses to publish stale content.
 
+A scheduled event that starts before today's matching Cairo slot by more than
+the five-minute early tolerance must be a delayed event from the previous day:
+the current day's cron occurrence has not happened yet. The gate evaluates it
+against yesterday's slot and reports it as expired, rather than misclassifying
+it as an early run for today's future slot.
+
 ## Publication verification
 
 A scheduled run is not a publication. Count a slot as published only when:

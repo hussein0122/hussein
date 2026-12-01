@@ -222,12 +222,19 @@ class CairoSlotGateTests(unittest.TestCase):
         self.assertFalse(allowed)
         self.assertIn("expired:22:05", reason)
 
-    def test_run_more_than_five_minutes_early_is_skipped(self):
+    def test_run_within_five_minute_early_tolerance_is_allowed(self):
+        self.assertEqual(
+            evaluate_slot("schedule", "5 8 * * *", self.cairo_time(10, 0)),
+            (True, "10:05"),
+        )
+
+    def test_previous_day_event_before_todays_slot_is_expired_not_too_early(self):
         allowed, reason = evaluate_slot(
-            "schedule", "5 8 * * *", self.cairo_time(9, 55)
+            "schedule", "5 20 * * *", self.cairo_time(11, 16, day=22)
         )
         self.assertFalse(allowed)
-        self.assertIn("too-early:10:05", reason)
+        self.assertIn("expired:22:05", reason)
+        self.assertNotIn("too-early", reason)
 
     def test_inactive_season_crons_are_skipped(self):
         self.assertEqual(

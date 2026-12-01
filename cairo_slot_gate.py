@@ -49,11 +49,14 @@ def evaluate_slot(
 
     hour, minute = (int(part) for part in slot.split(":"))
     today_slot = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    yesterday_slot = today_slot - timedelta(days=1)
-    expected = min(
-        (today_slot, yesterday_slot),
-        key=lambda candidate: abs((now - candidate).total_seconds()),
-    )
+    # A scheduled event cannot originate from a cron occurrence that is still
+    # in the future. If the runner starts before today's slot by more than the
+    # clock-skew tolerance, this is yesterday's delayed event, not an early
+    # arrival for today's publication.
+    if now < today_slot - timedelta(minutes=early_tolerance_minutes):
+        expected = today_slot - timedelta(days=1)
+    else:
+        expected = today_slot
     delta_minutes = (now - expected).total_seconds() / 60
 
     if delta_minutes < -early_tolerance_minutes:
